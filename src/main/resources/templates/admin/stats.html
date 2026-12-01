@@ -69,11 +69,11 @@ function loadAll() {
         document.getElementById('incomeGrid').innerHTML =
             '<div class="stat-card"><div class="label">售票量（张）</div><div class="value">' + (d.saleCount || 0) + '</div></div>' +
             '<div class="stat-card"><div class="label">总收入</div><div class="value">¥' + money(d.totalIncome) + '</div></div>' +
-            '<div class="stat-card"><div class="label">退票量（张）</div><div class="value" style="color:#f59e0b">' + (d.refundCount || 0) + '</div></div>' +
-            '<div class="stat-card"><div class="label">退票金额</div><div class="value" style="color:#ef4444">¥' + money(d.refundLoss) + '</div></div>' +
+            '<div class="stat-card"><div class="label">退票量（张）</div><div class="value" style="color:#D97706">' + (d.refundCount || 0) + '</div></div>' +
+            '<div class="stat-card"><div class="label">退票金额</div><div class="value" style="color:#DC2626">¥' + money(d.refundLoss) + '</div></div>' +
             '<div class="stat-card"><div class="label">退票手续费</div><div class="value" style="color:#64748b">¥' + money(d.refundFee) + '</div></div>' +
-            '<div class="stat-card"><div class="label">净收入</div><div class="value" style="color:#10b981">¥' + money(d.netIncome) + '</div></div>' +
-            '<div class="stat-card"><div class="label">退票率</div><div class="value" style="color:#f59e0b">' + (d.refundRate || 0) + '%</div></div>';
+            '<div class="stat-card"><div class="label">净收入</div><div class="value" style="color:#16A34A">¥' + money(d.netIncome) + '</div></div>' +
+            '<div class="stat-card"><div class="label">退票率</div><div class="value" style="color:#D97706">' + (d.refundRate || 0) + '%</div></div>';
         document.getElementById('printRange').textContent =
             '统计区间：' + start + ' 至 ' + end + '　　生成时间：' + new Date().toLocaleString();
     });

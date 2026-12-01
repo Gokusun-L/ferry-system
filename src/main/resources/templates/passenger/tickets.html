@@ -10,10 +10,7 @@
                 <p class="card-desc">查看已购船票与电子票面</p>
             </div>
         </div>
-        <table>
-            <thead><tr><th>船票号</th><th>航线</th><th>发船时间</th><th>座位</th><th>乘客</th><th>状态</th><th>操作</th></tr></thead>
-            <tbody id="ticketTbody"></tbody>
-        </table>
+        <div id="ticketList" class="ticket-list"></div>
     </div>
 </div>
 
@@ -31,12 +28,28 @@
 function loadTickets() {
     api('/api/tickets/my').then(res => {
         var html = '';
-        res.data.forEach(t => {
-            html += '<tr><td>' + t.ticketNo + '</td><td>' + t.routeName + '</td><td>' + (t.departTime || '') + '</td>' +
-                '<td>' + t.seatNo + '</td><td>' + t.passengerName + '</td><td>' + ticketStatusPill(t.status, t.departTime) + '</td>' +
-                '<td><button class="btn btn-sm btn-primary" onclick="showTicket(' + t.id + ')">查看</button></td></tr>';
+        var list = res.data || [];
+        if (list.length === 0) {
+            html = '<div class="schedule-empty">暂无船票，前往班次查询开启第一段海上旅程</div>';
+        }
+        list.forEach(t => {
+            html += '<div class="ticket-card">' +
+                '<div class="tc-stub">' +
+                    '<span class="tc-seat">' + t.seatNo + '</span>' +
+                    '<span class="tc-seat-label">座位</span>' +
+                '</div>' +
+                '<div class="tc-main">' +
+                    '<div class="tc-route">' + t.routeName + '</div>' +
+                    '<div class="tc-meta">' + t.passengerName + ' · ' + (t.departTime || '').replace('T', ' ').substring(0, 16) + '</div>' +
+                    '<div class="tc-no">票号 ' + t.ticketNo + '</div>' +
+                '</div>' +
+                '<div class="tc-side">' +
+                    ticketStatusPill(t.status, t.departTime) +
+                    '<button class="btn btn-sm btn-primary" onclick="showTicket(' + t.id + ')">查看</button>' +
+                '</div>' +
+            '</div>';
         });
-        document.getElementById('ticketTbody').innerHTML = html;
+        document.getElementById('ticketList').innerHTML = html;
     });
 }
 function showTicket(id) {

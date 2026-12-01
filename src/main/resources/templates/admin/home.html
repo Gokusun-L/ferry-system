@@ -4,31 +4,34 @@
 <div id="pageContent">
     <div class="hero-banner">
         <div class="hero-text">
+            <span class="hero-eyebrow">Operations Console</span>
             <h2 th:text="'你好，' + ${user.name} + '！'">你好！</h2>
-            <p>欢迎回来，管理员。在这里掌握全局运营数据，统筹航线、班次与售票业务。</p>
+            <p>在这里掌握全局运营数据，统筹航线、班次与售票业务，让每一次航程准时、安全、有序。</p>
         </div>
     </div>
-    <div class="quick-grid">
-        <a th:href="@{/admin/users}" class="quick-card">
-            <div class="icon-chip">👥</div>
-            <div class="q-title">用户管理</div>
-            <div class="q-desc">维护乘客、售票员及管理员账号</div>
-        </a>
-        <a th:href="@{/admin/routes}" class="quick-card">
-            <div class="icon-chip">🗺️</div>
-            <div class="q-title">航线管理</div>
-            <div class="q-desc">配置港口之间的轮渡航线信息</div>
-        </a>
-        <a th:href="@{/admin/schedules}" class="quick-card">
-            <div class="icon-chip">🕐</div>
-            <div class="q-title">班次管理</div>
-            <div class="q-desc">安排与调整航线班次时刻</div>
-        </a>
-        <a th:href="@{/admin/stats}" class="quick-card">
-            <div class="icon-chip">📊</div>
-            <div class="q-title">统计报表</div>
-            <div class="q-desc">查看售票与运营数据汇总</div>
-        </a>
+    <div class="content" style="padding:0;">
+        <div class="quick-grid" style="margin-top:24px;">
+            <a th:href="@{/admin/users}" class="quick-card">
+                <div class="icon-chip">👥</div>
+                <div class="q-title">用户管理</div>
+                <div class="q-desc">维护乘客、售票员及管理员账号</div>
+            </a>
+            <a th:href="@{/admin/routes}" class="quick-card">
+                <div class="icon-chip">🗺️</div>
+                <div class="q-title">航线管理</div>
+                <div class="q-desc">配置港口之间的轮渡航线信息</div>
+            </a>
+            <a th:href="@{/admin/schedules}" class="quick-card">
+                <div class="icon-chip">🕐</div>
+                <div class="q-title">班次管理</div>
+                <div class="q-desc">安排与调整航线班次时刻</div>
+            </a>
+            <a th:href="@{/admin/stats}" class="quick-card">
+                <div class="icon-chip">📊</div>
+                <div class="q-title">统计报表</div>
+                <div class="q-desc">查看售票与运营数据汇总</div>
+            </a>
+        </div>
     </div>
 </div>
 </body>

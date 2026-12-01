@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${title} ?: '轮渡码头客运管理系统'">轮渡码头客运管理系统</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=6)}">
     <script th:src="@{/js/common.js}"></script>
     <!-- 当前登录用户ID，供前端区分「本人锁定」与「他人锁定」的座位 -->
     <script th:inline="javascript">
@@ -19,7 +19,7 @@
             <!-- 管理员菜单 -->
             <div class="nav-group" th:if="${user.role == 'ADMIN'}">
                 <div class="nav-label">管 理</div>
-                <a th:href="@{/admin/home}"><span class="nav-ico">🏠</span>首页概览</a>
+                <a th:href="@{/}"><span class="nav-ico">🏠</span>首页概览</a>
                 <a th:href="@{/admin/users}"><span class="nav-ico">👥</span>用户管理</a>
                 <a th:href="@{/admin/routes}"><span class="nav-ico">🗺️</span>航线管理</a>
                 <a th:href="@{/admin/ships}"><span class="nav-ico">🚢</span>船舶管理</a>
@@ -30,7 +30,7 @@
             <!-- 售票员菜单 -->
             <div class="nav-group" th:if="${user.role == 'SELLER'}">
                 <div class="nav-label">售 票</div>
-                <a th:href="@{/seller/home}"><span class="nav-ico">🏠</span>首页概览</a>
+                <a th:href="@{/}"><span class="nav-ico">🏠</span>首页概览</a>
                 <a th:href="@{/seller/sell}"><span class="nav-ico">🎫</span>线下售票</a>
                 <a th:href="@{/seller/checkin}"><span class="nav-ico">✅</span>检票</a>
                 <a th:href="@{/seller/refund}"><span class="nav-ico">↩️</span>退票处理</a>
@@ -39,7 +39,7 @@
             <!-- 乘客菜单 -->
             <div class="nav-group" th:if="${user.role == 'PASSENGER'}">
                 <div class="nav-label">出 行</div>
-                <a th:href="@{/passenger/home}"><span class="nav-ico">🏠</span>首页概览</a>
+                <a th:href="@{/}"><span class="nav-ico">🏠</span>首页概览</a>
                 <a th:href="@{/passenger/search}"><span class="nav-ico">🔍</span>班次查询</a>
                 <a th:href="@{/passenger/orders}"><span class="nav-ico">📦</span>我的订单</a>
                 <a th:href="@{/passenger/tickets}"><span class="nav-ico">🎟️</span>我的船票</a>
@@ -73,7 +73,10 @@
     document.querySelectorAll('.sidebar nav a').forEach(function (a) {
         var href = a.getAttribute('href');
         if (!href) return;
-        if (path === href || (href !== '/profile' && path.indexOf(href) === 0)) {
+        // 首页（"/"）是任何路径的前缀，必须精确匹配，否则所有页面都会高亮首页
+        if (href === '/') {
+            if (path === '/') a.classList.add('active');
+        } else if (path === href || (href !== '/profile' && path.indexOf(href) === 0)) {
             a.classList.add('active');
         }
     });

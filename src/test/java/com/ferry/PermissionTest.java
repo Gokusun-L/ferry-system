@@ -42,11 +42,11 @@ class PermissionTest {
     }
 
     @Test
-    @DisplayName("TC-P02 未登录访问 API：重定向到登录页")
-    void anonymousApi_redirectedToLogin() throws Exception {
+    @DisplayName("TC-P02 未登录访问 API：返回 401 JSON")
+    void anonymousApi_returnsUnauthorized() throws Exception {
         mockMvc.perform(get("/api/users"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login"));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401));
     }
 
     @Test

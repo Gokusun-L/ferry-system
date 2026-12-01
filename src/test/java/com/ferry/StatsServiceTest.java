@@ -74,14 +74,14 @@ class StatsServiceTest extends BaseIntegrationTest {
         LocalDate today = LocalDate.now();
         List<Map<String, Object>> rows = statsService.statsByRoute(today.minusDays(1), today.plusDays(1));
         Map<String, Object> row = rows.stream()
-                .filter(m -> r.getRouteName().equals(String.valueOf(m.get("route_name"))))
+                .filter(m -> r.getRouteName().equals(String.valueOf(m.get("routeName"))))
                 .findFirst().orElseThrow(() -> new AssertionError("统计结果应包含航线：" + r.getRouteName()));
 
         // 已支付2单，退票1单不计入售票量
-        assertEquals(2, ((Number) row.get("sale_count")).intValue(),
-                "售票量应为2（退票不计入），实际=" + row.get("sale_count"));
-        assertEquals(0, new BigDecimal("200.00").compareTo(new BigDecimal(String.valueOf(row.get("sale_amount")))),
-                "售票金额应为200，实际=" + row.get("sale_amount"));
+        assertEquals(2, ((Number) row.get("saleCount")).intValue(),
+                "售票量应为2（退票不计入），实际=" + row.get("saleCount"));
+        assertEquals(0, new BigDecimal("200.00").compareTo(new BigDecimal(String.valueOf(row.get("saleAmount")))),
+                "售票金额应为200，实际=" + row.get("saleAmount"));
     }
 
     @Test
@@ -103,9 +103,9 @@ class StatsServiceTest extends BaseIntegrationTest {
         LocalDate today = LocalDate.now();
         Map<String, Object> income = statsService.incomeSummary(today.minusDays(1), today.plusDays(1));
 
-        BigDecimal total = new BigDecimal(String.valueOf(income.get("total_income")));
-        BigDecimal loss = new BigDecimal(String.valueOf(income.get("refund_loss")));
-        BigDecimal net = new BigDecimal(String.valueOf(income.get("net_income")));
+        BigDecimal total = new BigDecimal(String.valueOf(income.get("totalIncome")));
+        BigDecimal loss = new BigDecimal(String.valueOf(income.get("refundLoss")));
+        BigDecimal net = new BigDecimal(String.valueOf(income.get("netIncome")));
 
         assertTrue(total.compareTo(new BigDecimal("100.00")) >= 0, "总收入应至少含保留单100，实际=" + total);
         assertTrue(loss.compareTo(new BigDecimal("100.00")) >= 0, "退票损失应至少100，实际=" + loss);
@@ -129,15 +129,22 @@ class StatsServiceTest extends BaseIntegrationTest {
 
         List<Map<String, Object>> occ = statsService.scheduleOccupancy();
         Map<String, Object> mine = occ.stream()
-                .filter(m -> String.valueOf(s.getId()).equals(String.valueOf(m.get("schedule_id"))))
+                .filter(m -> String.valueOf(s.getId()).equals(String.valueOf(m.get("scheduleId"))))
                 .findFirst().orElseThrow();
         assertEquals(0, new BigDecimal("50.00").compareTo(new BigDecimal(String.valueOf(mine.get("occupancy")))),
                 "上座率应为50%，实际=" + mine.get("occupancy"));
 
         // 阈值 50：等于 50 不算"低于"，不应出现在预警里
         List<Map<String, Object>> low = statsService.lowOccupancy();
-        assertTrue(low.stream().noneMatch(m -> String.valueOf(s.getId()).equals(String.valueOf(m.get("schedule_id")))),
+        assertTrue(low.stream().noneMatch(m -> String.valueOf(s.getId()).equals(String.valueOf(m.get("scheduleId")))),
                 "上座率等于50%不应被预警（预警条件为 <50%）");
+
+        // 航线平均上座率：字段必须是 camelCase，页面才能取到航线名
+        Map<String, Object> routeRow = statsService.routeOccupancy().stream()
+                .filter(m -> r.getRouteName().equals(String.valueOf(m.get("routeName"))))
+                .findFirst().orElseThrow(() -> new AssertionError("航线平均上座率应包含航线：" + r.getRouteName()));
+        assertEquals(0, new BigDecimal("50.00").compareTo(new BigDecimal(String.valueOf(routeRow.get("avgOccupancy")))),
+                "航线平均上座率应为50%，实际=" + routeRow.get("avgOccupancy"));
     }
 
     @Test
@@ -145,10 +152,10 @@ class StatsServiceTest extends BaseIntegrationTest {
     void occupancyByPeriod_groupsByHour() {
         List<Map<String, Object>> rows = statsService.occupancyByPeriod();
         assertNotNull(rows);
-        // 每组应含 period 与 avg_occupancy 字段
+        // 每组应含 period 与 avgOccupancy 字段
         for (Map<String, Object> row : rows) {
             assertTrue(row.containsKey("period"), "结果应包含 period 列");
-            assertTrue(row.containsKey("avg_occupancy"), "结果应包含 avg_occupancy 列");
+            assertTrue(row.containsKey("avgOccupancy"), "结果应包含 avgOccupancy 列");
             String period = String.valueOf(row.get("period"));
             assertTrue(period.contains("早班") || period.contains("午班") || period.contains("晚班"),
                     "period 应为早/午/晚班之一，实际=" + period);
@@ -163,7 +170,7 @@ class StatsServiceTest extends BaseIntegrationTest {
         assertNotNull(rows);
         BigDecimal prev = null;
         for (Map<String, Object> row : rows) {
-            BigDecimal amount = new BigDecimal(String.valueOf(row.get("sale_amount")));
+            BigDecimal amount = new BigDecimal(String.valueOf(row.get("saleAmount")));
             if (prev != null) {
                 assertTrue(prev.compareTo(amount) >= 0, "应按售票金额降序排列");
             }
@@ -188,8 +195,8 @@ class StatsServiceTest extends BaseIntegrationTest {
         Map<String, Object> mine = rows.stream()
                 .filter(m -> "统计专用原因".equals(String.valueOf(m.get("reason"))))
                 .findFirst().orElseThrow(() -> new AssertionError("应统计到该退票原因"));
-        assertEquals(1, ((Number) mine.get("refund_count")).intValue());
-        assertEquals(0, new BigDecimal("60.00").compareTo(new BigDecimal(String.valueOf(mine.get("refund_amount")))),
+        assertEquals(1, ((Number) mine.get("refundCount")).intValue());
+        assertEquals(0, new BigDecimal("60.00").compareTo(new BigDecimal(String.valueOf(mine.get("refundAmount")))),
                 "全额退票金额应为60");
     }
 
@@ -215,16 +222,16 @@ class StatsServiceTest extends BaseIntegrationTest {
         List<Map<String, Object>> rows = statsService.statsBySchedule(today.minusDays(1), today.plusDays(3));
 
         // 统计 SQL 只返回"有售票或有退票"的班次。改签后原班次既无有效票、也无退票，
-        // 因此必须整行消失；修复前因旧票被标记 REFUNDED，refund_count 虚增为 1 会让它错误出现。
+        // 因此必须整行消失；修复前因旧票被标记 REFUNDED，refundCount 虚增为 1 会让它错误出现。
         assertTrue(rows.stream().noneMatch(m -> from.getId().equals(
-                        ((Number) m.get("schedule_id")).longValue())),
+                        ((Number) m.get("scheduleId")).longValue())),
                 "改签不是退票：原班次不应出现退票记录，因无售票无退票应整行不出现");
 
         Map<String, Object> toRow = rows.stream()
-                .filter(m -> to.getId().equals(((Number) m.get("schedule_id")).longValue()))
+                .filter(m -> to.getId().equals(((Number) m.get("scheduleId")).longValue()))
                 .findFirst().orElseThrow(() -> new AssertionError("目标班次应出现在统计中"));
-        assertEquals(1, ((Number) toRow.get("sale_count")).intValue(), "目标班次应计1张");
-        assertEquals(0, ((Number) toRow.get("refund_count")).intValue());
+        assertEquals(1, ((Number) toRow.get("saleCount")).intValue(), "目标班次应计1张");
+        assertEquals(0, ((Number) toRow.get("refundCount")).intValue());
     }
 
     @Test
@@ -246,12 +253,12 @@ class StatsServiceTest extends BaseIntegrationTest {
 
         LocalDate today = LocalDate.now();
         Map<String, Object> before = statsService.incomeSummary(today, today);
-        int refundCountBefore = ((Number) before.get("refund_count")).intValue();
+        int refundCountBefore = ((Number) before.get("refundCount")).intValue();
 
         orderService.reschedule(old.getId(), cheap.getId(), "2B", users.get(1));
 
         Map<String, Object> after = statsService.incomeSummary(today, today);
-        assertEquals(refundCountBefore, ((Number) after.get("refund_count")).intValue(),
+        assertEquals(refundCountBefore, ((Number) after.get("refundCount")).intValue(),
                 "改签差价退款不得计入退票笔数");
 
         List<Map<String, Object>> reasons = statsService.refundStats(today.minusDays(1), today.plusDays(1));

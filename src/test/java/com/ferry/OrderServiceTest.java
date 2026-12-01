@@ -378,7 +378,7 @@ class OrderServiceTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC-O13 改签失败：发船前1小时内、目标班次相同、座位被占、未支付")
+    @DisplayName("TC-O13 改签失败：发船前1小时内、座位未变、座位被占、未支付；同班次换座成功")
     void reschedule_rejectedCases() {
         Route r = newRoute();
         Ship ship = newShip(8);
@@ -404,10 +404,10 @@ class OrderServiceTest extends BaseIntegrationTest {
         orderService.pay(o2.getId(), u1);
         Ticket t2 = ticketDao.listByOrder(o2.getId()).get(0);
 
-        // 目标班次与原班次相同
-        BizException sameSchedule = assertThrows(BizException.class,
-                () -> orderService.reschedule(t2.getId(), far.getId(), "2A", u1));
-        assertTrue(sameSchedule.getMessage().contains("不能与原班次相同"), "实际：" + sameSchedule.getMessage());
+        // 同班次同座位：无需改签
+        BizException sameSeat = assertThrows(BizException.class,
+                () -> orderService.reschedule(t2.getId(), far.getId(), "1A", u1));
+        assertTrue(sameSeat.getMessage().contains("无需改签"), "实际：" + sameSeat.getMessage());
 
         // 目标座位被他人占用
         orderService.createOrder(later.getId(), u2, null,
@@ -415,6 +415,20 @@ class OrderServiceTest extends BaseIntegrationTest {
         BizException occupied = assertThrows(BizException.class,
                 () -> orderService.reschedule(t2.getId(), later.getId(), "2C", u1));
         assertTrue(occupied.getMessage().contains("被他人锁定"), "实际：" + occupied.getMessage());
+
+        // 同班次换座：旧票作废、旧座释放、新座已售，差价与订单班次不变
+        orderService.reschedule(t2.getId(), far.getId(), "2A", u1);
+        assertEquals("RESCHEDULED", ticketDao.findById(t2.getId()).getStatus(), "原票应作废");
+        assertEquals("AVAILABLE", seatStatus(far.getId(), "1A"), "原座位应释放");
+        assertEquals("SOLD", seatStatus(far.getId(), "2A"), "新座位应已售");
+        Ticket changed = ticketDao.listByOrder(o2.getId()).stream()
+                .filter(x -> !x.getId().equals(t2.getId())).findFirst().orElseThrow();
+        assertEquals("PAID", changed.getStatus());
+        assertEquals("2A", changed.getSeatNo());
+        assertEquals(far.getId(), changed.getScheduleId());
+        var sameLogs = rescheduleDao.listByOldTicket(t2.getId());
+        assertEquals(1, sameLogs.size());
+        assertEquals(0, BigDecimal.ZERO.compareTo(sameLogs.get(0).getPriceDiff()), "同班次换座差价应为 0");
 
         // 未支付票不可改签
         Ship ship4 = newShip(8);

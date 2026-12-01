@@ -2,12 +2,17 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: content(~{::body})}">
 <body>
 <div id="pageContent">
-    <div class="hero-banner">
-        <div class="hero-text">
-            <h2 th:text="'你好，' + ${user.name} + '！'">你好！</h2>
-            <p>欢迎回来，旅客。轻松规划海上行程，查询班次、购买与管理您的船票。</p>
+    <!-- 促销大图：整块可点击，跳转购票页 -->
+    <a th:href="@{/passenger/search}" class="promo-banner">
+        <div class="promo-body">
+            <span class="promo-welcome" th:text="'你好，' + ${user.name}">你好</span>
+            <span class="promo-tag">限时优惠</span>
+            <h3>海岛航线 · 低至 ¥50 起</h3>
+            <p>市区 ⇄ 海岛每日多班往返，线上选座、即时出票，说走就走。</p>
+            <span class="promo-cta">立即购票 →</span>
         </div>
-    </div>
+    </a>
+
     <div class="quick-grid">
         <a th:href="@{/passenger/search}" class="quick-card">
             <div class="icon-chip">🔍</div>

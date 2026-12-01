@@ -2,32 +2,34 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: content(~{::body})}">
 <body>
 <div id="pageContent">
+    <div class="booking-widget flush">
+        <div class="form-group combo">
+            <label>出发港口</label>
+            <input type="text" id="sDepartPort" placeholder="如：北港" autocomplete="off"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="departPortMenu">
+            <div class="combo-menu" id="departPortMenu" role="listbox"></div>
+        </div>
+        <div class="form-group combo">
+            <label>到达港口</label>
+            <input type="text" id="sArrivePort" placeholder="如：南港" autocomplete="off"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="arrivePortMenu">
+            <div class="combo-menu" id="arrivePortMenu" role="listbox"></div>
+        </div>
+        <div class="form-group">
+            <label>出发日期</label>
+            <input type="date" id="sDate">
+        </div>
+        <button class="btn btn-success" onclick="search()">查询班次</button>
+    </div>
     <div class="card">
         <div class="card-head">
             <div class="icon-chip">🔍</div>
             <div class="head-text">
-                <h3>班次查询</h3>
-                <p class="card-desc">按港口和日期查找班次，在线选座购票</p>
+                <h3>可选班次</h3>
+                <p class="card-desc">选择班次后可在线选座购票</p>
             </div>
         </div>
-        <div class="toolbar">
-            <div class="form-group combo">
-                <input type="text" id="sDepartPort" placeholder="出发港口" autocomplete="off"
-                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="departPortMenu">
-                <div class="combo-menu" id="departPortMenu" role="listbox"></div>
-            </div>
-            <div class="form-group combo">
-                <input type="text" id="sArrivePort" placeholder="到达港口" autocomplete="off"
-                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="arrivePortMenu">
-                <div class="combo-menu" id="arrivePortMenu" role="listbox"></div>
-            </div>
-            <div class="form-group"><input type="date" id="sDate"></div>
-            <button class="btn btn-primary" onclick="search()">搜索</button>
-        </div>
-        <table>
-            <thead><tr><th>航线</th><th>船舶</th><th>发船时间</th><th>到达时间</th><th>票价</th><th>余票</th><th>操作</th></tr></thead>
-            <tbody id="scheduleTbody"></tbody>
-        </table>
+        <div id="scheduleList" class="schedule-list"></div>
     </div>
 </div>
 
@@ -184,6 +186,8 @@ function loadPorts() {
     });
 }
 
+function fmtTime(t) { return t ? t.replace('T', ' ').substring(0, 16) : ''; }
+
 function search() {
     var params = new URLSearchParams({
         departPort: document.getElementById('sDepartPort').value,
@@ -191,14 +195,30 @@ function search() {
         date: document.getElementById('sDate').value
     });
     fetch('/api/schedules/search?' + params).then(r => r.json()).then(res => {
+        var list = res.data || [];
         var html = '';
-        res.data.forEach(s => {
-            html += '<tr><td>' + s.routeName + '</td><td>' + s.shipName + '</td>' +
-                '<td>' + s.departTime + '</td><td>' + s.arriveTime + '</td>' +
-                '<td>¥' + s.price + '</td><td>' + s.remainingSeats + '</td>' +
-                '<td><button class="btn btn-sm btn-primary" onclick="openSeat(' + s.id + ')">选座购票</button></td></tr>';
+        if (list.length === 0) {
+            html = '<div class="schedule-empty">该条件下暂无可售班次，请调整港口或日期后重试</div>';
+        }
+        list.forEach(s => {
+            html += '<div class="schedule-card">' +
+                '<div class="sc-main">' +
+                    '<div class="sc-route">' + s.routeName + '</div>' +
+                    '<div class="sc-ports">' + s.departPort + ' → ' + s.arrivePort + '</div>' +
+                    '<div class="sc-meta">' +
+                        '<span>船舶 ' + s.shipName + '</span>' +
+                        '<span>出发 ' + fmtTime(s.departTime) + '</span>' +
+                        '<span>抵达 ' + fmtTime(s.arriveTime) + '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="sc-side">' +
+                    '<div class="sc-price">¥' + s.price + '</div>' +
+                    '<div class="sc-seats">余票 ' + s.remainingSeats + ' 张</div>' +
+                    '<button class="btn btn-success btn-sm" onclick="openSeat(' + s.id + ')">选座购票</button>' +
+                '</div>' +
+            '</div>';
         });
-        document.getElementById('scheduleTbody').innerHTML = html;
+        document.getElementById('scheduleList').innerHTML = html;
     });
 }
 function openSeat(scheduleId) {
@@ -312,6 +332,14 @@ function submitOrder() {
     });
 }
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+// 从首页预订小部件跳转过来时，预填港口与日期
+(function () {
+    var q = new URLSearchParams(location.search);
+    var d = q.get('departPort'), a = q.get('arrivePort'), dt = q.get('date');
+    if (d) document.getElementById('sDepartPort').value = d;
+    if (a) document.getElementById('sArrivePort').value = a;
+    if (dt) document.getElementById('sDate').value = dt;
+})();
 loadPorts();
 search();
 </script>

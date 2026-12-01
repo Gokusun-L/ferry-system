@@ -4,11 +4,12 @@
 <div id="pageContent">
     <div class="hero-banner">
         <div class="hero-text">
+            <span class="hero-eyebrow">Ticket Office</span>
             <h2 th:text="'你好，' + ${user.name} + '！'">你好！</h2>
-            <p>欢迎回来，售票员。高效服务旅客，快速完成售票、检票与退票业务。</p>
+            <p>高效服务旅客，快速完成售票、检票与退票业务。</p>
         </div>
     </div>
-    <div class="quick-grid">
+    <div class="quick-grid" style="margin-top:24px;">
         <a th:href="@{/seller/sell}" class="quick-card">
             <div class="icon-chip">🎫</div>
             <div class="q-title">线下售票</div>

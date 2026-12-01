@@ -23,10 +23,7 @@
             </div>
             <button class="btn btn-primary" onclick="loadOrders(1)">筛选</button>
         </div>
-        <table>
-            <thead><tr><th>订单号</th><th>航线</th><th>发船时间</th><th>金额</th><th>状态</th><th>下单时间</th><th>操作</th></tr></thead>
-            <tbody id="orderTbody"></tbody>
-        </table>
+        <div id="orderList" class="order-list"></div>
         <div class="pagination" id="orderPagination"></div>
     </div>
 </div>
@@ -86,11 +83,23 @@ function loadOrders(p) {
                 actions += '<button class="btn btn-sm btn-warning" onclick="openReschedule(' + o.id + ')">改签</button> ';
             }
             actions += '<button class="btn btn-sm btn-primary" onclick="showDetail(' + o.id + ')">详情</button>';
-            html += '<tr><td>' + o.orderNo + '</td><td>' + o.routeName + '</td><td>' + (o.departTime || '') + '</td>' +
-                '<td>¥' + o.totalAmount + '</td><td>' + statusPill(o.status) + '</td><td>' + o.createTime + '</td>' +
-                '<td>' + actions + '</td></tr>';
+            html += '<div class="order-card">' +
+                '<div class="oc-main">' +
+                    '<div class="oc-top"><span class="oc-no">' + o.orderNo + '</span>' + statusPill(o.status) + '</div>' +
+                    '<div class="oc-route">' + o.routeName + '</div>' +
+                    '<div class="oc-meta"><span>发船 ' + (o.departTime || '待定').replace('T', ' ').substring(0, 16) + '</span>' +
+                        '<span>下单 ' + o.createTime + '</span></div>' +
+                '</div>' +
+                '<div class="oc-side">' +
+                    '<div class="oc-price">¥' + o.totalAmount + '</div>' +
+                    '<div class="oc-actions">' + actions + '</div>' +
+                '</div>' +
+            '</div>';
         });
-        document.getElementById('orderTbody').innerHTML = html;
+        if (!html) {
+            html = '<div class="schedule-empty">暂无符合条件的订单</div>';
+        }
+        document.getElementById('orderList').innerHTML = html;
         renderPagination('orderPagination', page, res.data.total, 10, loadOrders);
     });
 }
@@ -132,7 +141,8 @@ function openReschedule(orderId) {
                 t.ticketNo + '　座位 ' + t.seatNo + '　' + t.passengerName + '　¥' + t.price + '</label>';
         });
         document.getElementById('rsTicketList').innerHTML = html;
-        var d = new Date(); d.setDate(d.getDate() + 1);
+        // 默认今天：换座改签需要能选到当天同船的其他座位
+        var d = new Date();
         document.getElementById('rsDate').value = d.toISOString().slice(0, 10);
         document.getElementById('rsScheduleId').innerHTML = '<option value="">请先查询班次</option>';
         document.getElementById('rsSeatMap').innerHTML = '';

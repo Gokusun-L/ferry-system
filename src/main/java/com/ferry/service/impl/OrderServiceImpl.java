@@ -346,8 +346,10 @@ public class OrderServiceImpl implements OrderService {
         Schedule oldSchedule = getSchedule(oldTicket.getScheduleId());
         // 锁定目标班次行，串行化“目标班次同一身份证”校验与座位锁定
         Schedule newSchedule = lockSchedule(newScheduleId);
-        if (newSchedule.getId().equals(oldSchedule.getId())) {
-            throw new BizException("改签班次不能与原班次相同");
+        // 允许改签到同一班次：乘客存在同船当天换座的真实需求
+        boolean sameSchedule = newSchedule.getId().equals(oldSchedule.getId());
+        if (sameSchedule && newSeatNo.equals(oldTicket.getSeatNo())) {
+            throw new BizException("新座位与原座位相同，无需改签");
         }
         if (!"SELLING".equals(newSchedule.getStatus())) {
             throw new BizException("目标班次不在售票中");
@@ -361,6 +363,10 @@ public class OrderServiceImpl implements OrderService {
             throw new BizException("发船前1小时内不可改签");
         }
         int dup = ticketDao.countByScheduleAndIdCard(newScheduleId, oldTicket.getIdCard());
+        // 同班次换座时，待改签的这张票自身会被统计在内，需排除
+        if (sameSchedule) {
+            dup--;
+        }
         if (dup > 0) {
             throw new BizException("该身份证在目标班次已购票");
         }

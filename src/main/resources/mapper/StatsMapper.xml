@@ -152,7 +152,7 @@
 
     <!-- 航线平均上座率 -->
     <select id="routeOccupancy" resultType="map">
-        SELECT r.route_name, ROUND(AVG(x.occ), 2) AS avgOccupancy
+        SELECT r.route_name AS routeName, ROUND(AVG(x.occ), 2) AS avgOccupancy
         FROM (
             SELECT s.id, s.route_id, COUNT(t.id) / sh.total_seats * 100 AS occ
             FROM schedule s

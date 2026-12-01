@@ -98,16 +98,18 @@ java -jar target/ferry-system-1.0.0.jar
 5. **统计报表**：售票统计、上座率、收入、退票统计、EasyExcel 导出
 6. **消息通知**：班次取消、退票成功、改签结果通知，顶部铃铛未读数轮询
 
-## 界面设计（v3）
+## 界面设计（v4）
 
-设计语言参考 Linear / Vercel 后台与 SaaS 分栏登录形态，纯 CSS + Thymeleaf 实现（无前端框架、无构建工具）：
+设计语言参考 [Brittany Ferries](https://www.brittany-ferries.co.uk/) 官网，纯 CSS + Thymeleaf 实现（无前端框架、无构建工具）：
 
-- **布局**：深色近黑侧边栏（图标导航 + 激活态渐变高亮）+ 浅色毛玻璃顶栏（头像/角色/铃铛）
-- **品牌色**：海洋蓝 → 青渐变（`#2563eb → #0ea5c4`），用于按钮、激活态、统计卡顶条
-- **组件体系**：卡片头（渐变图标块 + 标题 + 描述）、状态胶囊（pill）、欢迎横幅（hero-banner）、快捷入口（quick-grid）、座位图例、弹窗动效
-- **角色首页**：欢迎横幅 + 四个快捷入口卡片
-- **登录/注册**：分栏布局——左侧表单、右侧品牌视觉区
-- **插画资源**：`src/main/resources/static/images/` 下三张手绘 SVG 插画（`login-hero.svg` 登录页、`hero-banner.svg` 首页横幅、`empty-state.svg` 空状态），可离线使用
+- **色彩**：深靛蓝 `#23308E` 为品牌主色，行动绿 `#65A30D` 为购票/支付等核心 CTA，纯白主体、浅灰 `#F1F5F9` 分区
+- **形状**：卡片与表单输入框直角（0px），按钮统一 8px 圆角，卡片与按钮**不使用阴影与渐变**（Hero 摄影遮罩除外），靠 1px 边框区分层级
+- **布局**：品牌深靛蓝侧边栏（激活项白色左竖条）+ 纯白顶栏
+- **Hero**：全幅摄影大图 + 左侧深色渐变遮罩承载文案，用于三个角色的首页
+- **预订小部件**：白色浮层压在 Hero 下方（`booking-widget`），班次查询页复用为搜索栏
+- **组件体系**：卡片头（方形图标块 + 标题 + 描述）、方角状态标签（pill）、直角统计卡（左侧品牌色竖条）、座位图、组合框港口选择
+- **登录/注册**：左右分栏——左侧白色表单、右侧全高实景渡轮摄影图
+- **摄影素材**：`src/main/resources/static/images/` 下 `hero-home.jpg`（首页横幅）、`promo-island.jpg`（首页推广位）与 `auth-visual.jpg`（登录页视觉区）
 
 所有样式集中在 `src/main/resources/static/css/style.css`，页面结构以模板 `templates/layout.html` 为公共骨架。
 
