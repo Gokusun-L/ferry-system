@@ -11,8 +11,16 @@
             </div>
         </div>
         <div class="toolbar">
-            <div class="form-group"><input type="text" id="sDepartPort" placeholder="出发港口"></div>
-            <div class="form-group"><input type="text" id="sArrivePort" placeholder="到达港口"></div>
+            <div class="form-group combo">
+                <input type="text" id="sDepartPort" placeholder="出发港口" autocomplete="off"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="departPortMenu">
+                <div class="combo-menu" id="departPortMenu" role="listbox"></div>
+            </div>
+            <div class="form-group combo">
+                <input type="text" id="sArrivePort" placeholder="到达港口" autocomplete="off"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="arrivePortMenu">
+                <div class="combo-menu" id="arrivePortMenu" role="listbox"></div>
+            </div>
             <div class="form-group"><input type="date" id="sDate"></div>
             <button class="btn btn-primary" onclick="search()">搜索</button>
         </div>
@@ -49,6 +57,133 @@
 var currentSchedule = null;
 var selectedSeats = [];
 var requested = {};   // 正在请求锁定的座位，防止异步竞态重复入列
+
+// ===== 港口选择：可点击列表 + 输入过滤 =====
+function uniquePorts(values) {
+    var seen = {};
+    return values.map(function (v) { return (v || '').trim(); })
+        .filter(function (v) { return v && !seen[v] && (seen[v] = true); })
+        .sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
+}
+
+function initPortCombo(inputId, options) {
+    var input = document.getElementById(inputId);
+    if (!input) return;
+    var combo = input.parentElement;
+    var menu = combo.querySelector('.combo-menu');
+    var filtered = [];
+    var activeIndex = -1;
+
+    function setActive(index) {
+        var items = menu.querySelectorAll('.combo-option');
+        for (var i = 0; i < items.length; i++) items[i].classList.toggle('active', i === index);
+        activeIndex = index;
+        if (index >= 0 && items[index]) {
+            input.setAttribute('aria-activedescendant', items[index].id);
+            items[index].scrollIntoView({block: 'nearest'});
+        } else {
+            input.removeAttribute('aria-activedescendant');
+        }
+    }
+
+    function close() {
+        menu.classList.remove('show');
+        combo.classList.remove('open');
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        activeIndex = -1;
+    }
+
+    function choose(value) {
+        input.value = value;
+        close();
+    }
+
+    // showAll 用于点击输入框时展示完整列表；输入内容时按关键字过滤
+    function render(showAll) {
+        var kw = showAll ? '' : (input.value || '').trim().toLowerCase();
+        filtered = options.filter(function (name) {
+            return !kw || name.toLowerCase().indexOf(kw) >= 0;
+        }).sort(function (a, b) {
+            var ai = a.toLowerCase().indexOf(kw);
+            var bi = b.toLowerCase().indexOf(kw);
+            if (ai === 0 && bi !== 0) return -1;
+            if (bi === 0 && ai !== 0) return 1;
+            return a.localeCompare(b, 'zh-CN');
+        });
+        menu.innerHTML = '';
+        if (filtered.length === 0) {
+            var empty = document.createElement('div');
+            empty.className = 'combo-empty';
+            empty.textContent = options.length ? '无匹配港口' : '暂无可选港口';
+            menu.appendChild(empty);
+        } else {
+            filtered.forEach(function (name, index) {
+                var item = document.createElement('div');
+                item.className = 'combo-option';
+                item.id = inputId + 'Option' + index;
+                item.setAttribute('role', 'option');
+                item.textContent = name;
+                item.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    choose(name);
+                });
+                item.addEventListener('mousemove', function () { setActive(index); });
+                menu.appendChild(item);
+            });
+        }
+        menu.classList.add('show');
+        combo.classList.add('open');
+        input.setAttribute('aria-expanded', 'true');
+        setActive(-1);
+    }
+
+    input.addEventListener('focus', function () {
+        var exact = options.indexOf(input.value.trim()) >= 0;
+        if (exact) input.select();
+        render(exact);
+    });
+    input.addEventListener('click', function () {
+        render(options.indexOf(input.value.trim()) >= 0);
+    });
+    input.addEventListener('input', function () { render(false); });
+    input.addEventListener('keydown', function (e) {
+        var open = menu.classList.contains('show');
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!open) { render(options.indexOf(input.value.trim()) >= 0); return; }
+            if (filtered.length) setActive((activeIndex + 1) % filtered.length);
+        } else if (e.key === 'ArrowUp') {
+            if (!open) return;
+            e.preventDefault();
+            if (filtered.length) setActive((activeIndex - 1 + filtered.length) % filtered.length);
+        } else if (e.key === 'Enter') {
+            if (open && activeIndex >= 0) {
+                e.preventDefault();
+                choose(filtered[activeIndex]);
+            } else {
+                close();
+                search();
+            }
+        } else if (e.key === 'Escape' || e.key === 'Tab') {
+            close();
+        }
+    });
+    document.addEventListener('mousedown', function (e) {
+        if (!combo.contains(e.target)) close();
+    });
+}
+
+function loadPorts() {
+    apiData('/api/routes/all').then(function (routes) {
+        initPortCombo('sDepartPort', uniquePorts(routes.map(function (r) { return r.departPort; })));
+        initPortCombo('sArrivePort', uniquePorts(routes.map(function (r) { return r.arrivePort; })));
+    }).catch(function (e) {
+        // 港口列表加载失败不阻断手动输入搜索
+        console.warn('港口列表加载失败：' + e.message);
+    });
+}
+
 function search() {
     var params = new URLSearchParams({
         departPort: document.getElementById('sDepartPort').value,
@@ -177,6 +312,7 @@ function submitOrder() {
     });
 }
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+loadPorts();
 search();
 </script>
 </body>
